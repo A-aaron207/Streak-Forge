@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Streak Forge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #151210;
+    color: #f2e8d5;
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+  .forge-display { font-family: 'Oswald', sans-serif; letter-spacing: 0.02em; }
+
+  .wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 32px 18px 60px;
+    min-height: 100vh;
+  }
+
+  .header-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .flame-icon { animation: flicker 2.4s ease-in-out infinite; }
+  @keyframes flicker { 0%, 100% { opacity: 1; } 50% { opacity: 0.85; } }
+  h1 { font-size: 28px; font-weight: 700; color: #f2e8d5; }
+  .subtitle { color: #8b8680; font-size: 14px; margin-top: 4px; margin-bottom: 28px; }
+
+  .level-card {
+    background: #1e1a17;
+    border: 1px solid #322b26;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 24px;
+  }
+  .level-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .level-left { display: flex; align-items: center; gap: 8px; }
+  .level-label { font-size: 18px; font-weight: 600; }
+  .xp-label { font-size: 13px; color: #8b8680; }
+  .xp-track { height: 8px; background: #0f0d0b; border-radius: 4px; overflow: hidden; }
+  .xp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #c9502a, #ff6b35, #ffb27a);
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .streak-note { margin-top: 10px; font-size: 12.5px; color: #8b8680; }
+
+  .empty {
+    text-align: center;
+    padding: 44px 20px;
+    color: #6b625b;
+    border: 1px dashed #322b26;
+    border-radius: 10px;
+    margin-bottom: 16px;
+  }
+  .empty p:first-child { font-size: 14px; }
+  .empty p:last-child { font-size: 13px; margin-top: 4px; }
+
+  .task-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #1e1a17;
+    border: 1px solid #322b26;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    transition: transform 0.15s ease;
+  }
+  .task-row:active { transform: scale(0.99); }
+
+  .check-btn {
+    width: 30px; height: 30px; min-width: 30px;
+    border-radius: 50%;
+    border: 1.5px solid #55493f;
+    background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .check-btn.done {
+    border: none;
+    background: linear-gradient(135deg, #ff6b35, #c9502a);
+    box-shadow: 0 0 14px rgba(255,107,53,0.5);
+  }
+  .check-btn svg { display: none; }
+  .check-btn.done svg { display: block; }
+
+  .task-mid { flex: 1; min-width: 0; }
+  .task-name {
+    font-size: 15px; font-weight: 500; color: #d8cfc0;
+    margin-bottom: 6px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .task-name.done { color: #f2e8d5; }
+  .heat-bar { height: 5px; border-radius: 3px; width: 100%; background: #3a332e; }
+
+  .task-streak { text-align: right; min-width: 44px; }
+  .streak-num { font-size: 20px; font-weight: 600; line-height: 1; }
+  .streak-day { font-size: 10.5px; color: #6b625b; letter-spacing: 0.03em; }
+
+  .delete-btn {
+    background: none; border: none; color: #4a423b;
+    cursor: pointer; padding: 4px; display: flex;
+  }
+  .delete-btn:active { color: #8b3a2f; }
+
+  .add-form {
+    display: flex; gap: 8px;
+    background: #1e1a17;
+    border: 1px solid #ff6b35;
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .add-form input {
+    flex: 1; background: transparent; border: none;
+    color: #f2e8d5; font-size: 14px; padding: 8px 10px;
+    font-family: 'Inter', sans-serif;
+  }
+  .add-form input:focus { outline: none; }
+  .add-confirm {
+    background: #ff6b35; border: none; border-radius: 7px;
+    color: #151210; font-weight: 600; font-size: 13px;
+    padding: 0 16px; cursor: pointer;
+  }
+  .add-cancel {
+    background: transparent; border: none; color: #6b625b;
+    cursor: pointer; padding: 0 6px; display: flex; align-items: center;
+  }
+  .add-btn {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: transparent;
+    border: 1.5px dashed #55493f;
+    border-radius: 10px;
+    color: #8b8680;
+    font-size: 14px; font-weight: 500;
+    padding: 13px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .footer-note {
+    text-align: center; color: #4a423b; font-size: 11.5px; margin-top: 28px;
+  }
+
+  button:focus-visible, input:focus-visible { outline: 2px solid #ff6b35; outline-offset: 2px; }
+  ::selection { background: #ff6b35; color: #151210; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flame-icon { animation: none; }
+    .task-row { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="header-row">
+    <svg class="flame-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ff6b35" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 17a2.5 2.5 0 0 0 2.5-2.5c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7.5 7.5 0 1 1-15 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 0 0"></path></svg>
+    <h1 class="forge-display">STREAK FORGE</h1>
+  </div>
+  <p class="subtitle">Show up daily. Keep the metal hot.</p>
+
+  <div class="level-card">
+    <div class="level-top">
+      <div class="level-left">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff6b35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"></circle><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path></svg>
+        <span class="level-label forge-display" id="levelLabel">LEVEL 1</span>
+      </div>
+      <span class="xp-label" id="xpLabel">0 / 100 XP</span>
+    </div>
+    <div class="xp-track"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+    <p class="streak-note" id="streakNote" style="display:none;"></p>
+  </div>
+
+  <div id="emptyState" class="empty" style="display:none;">
+    <p>No tasks on the anvil yet.</p>
+    <p>Add one below to start forging a streak.</p>
+  </div>
+
+  <div id="taskList"></div>
+
+  <div id="addFormWrap">
+    <button class="add-btn" id="showAddBtn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>
+      Add a task
+    </button>
+  </div>
+
+  <p class="footer-note">Miss a day and the streak cools. Miss two, it goes cold. Saved locally on this device.</p>
+</div>
+
+<script>
+const STORAGE_KEY = "streak_forge_data_v1";
+const XP_PER_TASK = 10;
+const XP_PER_LEVEL = 100;
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { tasks: [], totalXp: 0 };
+}
+
+function saveData() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+}
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+function daysBetween(a, b) {
+  const da = new Date(a + "T00:00:00");
+  const db = new Date(b + "T00:00:00");
+  return Math.round((db - da) / 86400000);
+}
+
+function heatForTask(task, today) {
+  if (!task.lastDone) return 0;
+  const gap = daysBetween(task.lastDone, today);
+  if (gap <= 0) return 1;
+  if (gap === 1) return 0.55;
+  if (gap === 2) return 0.25;
+  return 0;
+}
+
+function heatStyle(heat) {
+  if (heat >= 1) return { bg: "linear-gradient(90deg, #ff6b35, #ffb27a)", glow: "0 0 18px rgba(255,107,53,0.55)", op: 1 };
+  if (heat >= 0.5) return { bg: "linear-gradient(90deg, #c9502a, #ff6b35)", glow: "0 0 10px rgba(255,107,53,0.3)", op: 1 };
+  if (heat >= 0.2) return { bg: "linear-gradient(90deg, #6b3a2a, #a8482c)", glow: "none", op: 1 };
+  return { bg: "#3a332e", glow: "none", op: 0.6 };
+}
+
+function uid() {
+  return 'xxxx-xxxx-xxxx'.replace(/x/g, () => (Math.random()*16|0).toString(16));
+}
+
+let data = loadData();
+
+function render() {
+  const today = todayStr();
+  const level = Math.floor(data.totalXp / XP_PER_LEVEL) + 1;
+  const xpIntoLevel = data.totalXp % XP_PER_LEVEL;
+  const xpPct = (xpIntoLevel / XP_PER_LEVEL) * 100;
+
+  document.getElementById('levelLabel').textContent = `LEVEL ${level}`;
+  document.getElementById('xpLabel').textContent = `${xpIntoLevel} / ${XP_PER_LEVEL} XP`;
+  document.getElementById('xpFill').style.width = xpPct + '%';
+
+  const activeStreaks = data.tasks.filter(t => heatForTask(t, today) >= 0.5).length;
+  const streakNote = document.getElementById('streakNote');
+  if (activeStreaks > 0) {
+    streakNote.style.display = 'block';
+    streakNote.textContent = `${activeStreaks} forge${activeStreaks === 1 ? '' : 's'} burning hot right now`;
+  } else {
+    streakNote.style.display = 'none';
+  }
+
+  const listEl = document.getElementById('taskList');
+  const emptyEl = document.getElementById('emptyState');
+
+  if (data.tasks.length === 0) {
+    emptyEl.style.display = 'block';
+    listEl.innerHTML = '';
+    return;
+  }
+  emptyEl.style.display = 'none';
+
+  listEl.innerHTML = data.tasks.map(task => {
+    const heat = heatForTask(task, today);
+    const s = heatStyle(heat);
+    return `
+      <div class="task-row">
+        <button class="check-btn ${task.doneToday ? 'done' : ''}" onclick="toggleTask('${task.id}')" aria-label="${task.doneToday ? 'Mark not done' : 'Mark done'}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#151210" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+        </button>
+        <div class="task-mid">
+          <div class="task-name ${task.doneToday ? 'done' : ''}">${escapeHtml(task.name)}</div>
+          <div class="heat-bar" style="background:${s.bg}; box-shadow:${s.glow}; opacity:${s.op};"></div>
+        </div>
+        <div class="task-streak">
+          <div class="streak-num forge-display">${task.streak}</div>
+          <div class="streak-day">${task.streak === 1 ? 'DAY' : 'DAYS'}</div>
+        </div>
+        <button class="delete-btn" onclick="removeTask('${task.id}')" aria-label="Delete task">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"></path></svg>
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function addTask(name) {
+  const trimmed = name.trim();
+  if (!trimmed) return;
+  data.tasks.push({ id: uid(), name: trimmed, streak: 0, lastDone: null, doneToday: false, _prevLastDone: null });
+  saveData();
+  render();
+}
+
+function removeTask(id) {
+  data.tasks = data.tasks.filter(t => t.id !== id);
+  saveData();
+  render();
+}
+
+function toggleTask(id) {
+  const today = todayStr();
+  const task = data.tasks.find(t => t.id === id);
+  if (!task) return;
+
+  if (task.doneToday) {
+    const wasFirstTimeToday = task.lastDone === today;
+    task.doneToday = false;
+    task.lastDone = wasFirstTimeToday ? (task._prevLastDone ?? null) : task.lastDone;
+    task.streak = Math.max(0, task.streak - 1);
+    data.totalXp = Math.max(0, data.totalXp - XP_PER_TASK);
+  } else {
+    const gap = task.lastDone ? daysBetween(task.lastDone, today) : null;
+    const continues = gap === 1 || gap === null || task.lastDone === today;
+    task._prevLastDone = task.lastDone;
+    task.streak = continues ? task.streak + 1 : 1;
+    task.lastDone = today;
+    task.doneToday = true;
+    data.totalXp = data.totalXp + XP_PER_TASK;
+  }
+  saveData();
+  render();
+}
+
+const addFormWrap = document.getElementById('addFormWrap');
+
+function showAddForm() {
+  addFormWrap.innerHTML = `
+    <div class="add-form">
+      <input id="newTaskInput" type="text" placeholder="What are you forging today?" autofocus />
+      <button class="add-confirm" onclick="confirmAdd()">Add</button>
+      <button class="add-cancel" onclick="cancelAdd()" aria-label="Cancel">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+  `;
+  const input = document.getElementById('newTaskInput');
+  input.focus();
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') confirmAdd();
+    if (e.key === 'Escape') cancelAdd();
+  });
+}
+
+function confirmAdd() {
+  const input = document.getElementById('newTaskInput');
+  addTask(input.value);
+  showDefaultAddBtn();
+}
+
+function cancelAdd() {
+  showDefaultAddBtn();
+}
+
+function showDefaultAddBtn() {
+  addFormWrap.innerHTML = `
+    <button class="add-btn" id="showAddBtn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>
+      Add a task
+    </button>
+  `;
+  document.getElementById('showAddBtn').addEventListener('click', showAddForm);
+}
+
+document.getElementById('showAddBtn').addEventListener('click', showAddForm);
+
+render();
+</script>
+</body>
+</html>
